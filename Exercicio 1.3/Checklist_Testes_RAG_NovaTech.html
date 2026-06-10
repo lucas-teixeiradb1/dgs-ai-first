@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Checklist de Testes — Assistente RAG NovaTech</title>
+<style>
+*{box-sizing:border-box}
+body{font-family:'Segoe UI',Arial,sans-serif;margin:0;background:#f4f6fa;color:#1f2933}
+header{background:#1F3864;color:#fff;padding:18px 24px}
+header h1{margin:0;font-size:20px}
+header p{margin:4px 0 0;font-size:13px;opacity:.85}
+.wrap{max-width:1180px;margin:0 auto;padding:18px 24px 60px}
+.bar{background:#fff;border-radius:10px;padding:16px 18px;box-shadow:0 1px 3px rgba(0,0,0,.08);margin-bottom:16px}
+.progress-track{height:22px;background:#e4e8f0;border-radius:11px;overflow:hidden;display:flex}
+.progress-track>div{height:100%;transition:width .3s}
+.seg-pass{background:#2e9e5b}.seg-fail{background:#d94c4c}.seg-prog{background:#4a8fd6}.seg-block{background:#e6b800}.seg-na{background:#b8bfc9}
+.kpis{display:flex;gap:14px;flex-wrap:wrap;margin-top:14px}
+.kpi{flex:1;min-width:120px;background:#f7f9fc;border:1px solid #e4e8f0;border-radius:8px;padding:10px 12px;text-align:center}
+.kpi b{display:block;font-size:22px;color:#1F3864}.kpi span{font-size:11px;color:#667;text-transform:uppercase;letter-spacing:.04em}
+.controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.controls select,.controls input{padding:8px 10px;border:1px solid #cdd5e0;border-radius:7px;font-size:13px;background:#fff}
+.controls input[type=search]{flex:1;min-width:180px}
+.btn{padding:8px 14px;border:none;border-radius:7px;background:#1F3864;color:#fff;font-size:13px;cursor:pointer}
+.btn.ghost{background:#fff;color:#1F3864;border:1px solid #1F3864}
+.catgroup{margin-bottom:22px}
+.cathead{display:flex;align-items:center;gap:10px;margin:0 0 8px;font-size:15px;color:#1F3864;font-weight:700}
+.catcount{font-size:12px;font-weight:500;color:#667;background:#e9eef7;padding:2px 8px;border-radius:10px}
+.card{background:#fff;border-radius:9px;box-shadow:0 1px 2px rgba(0,0,0,.06);padding:12px 14px;margin-bottom:8px;border-left:5px solid #ccc}
+.card.done{border-left-color:#2e9e5b}.card.fail{border-left-color:#d94c4c}.card.prog{border-left-color:#4a8fd6}.card.block{border-left-color:#e6b800}
+.card-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.tid{font-weight:700;font-family:Consolas,monospace;font-size:13px;color:#1F3864;min-width:66px}
+.title{font-weight:600;font-size:14px;flex:1;min-width:200px}
+.sev{font-size:10px;font-weight:700;color:#fff;padding:2px 7px;border-radius:4px}
+.P1{background:#C00000}.P2{background:#ED7D31}.P3{background:#BF9000}
+.statussel{padding:5px 8px;border-radius:6px;border:1px solid #cdd5e0;font-size:12px;font-weight:600}
+.meta-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px;font-size:12px;color:#556}
+.meta-row .q{flex:1;min-width:220px}
+.detail{margin-top:8px;font-size:12.5px;color:#42505e;background:#f7f9fc;border-radius:6px;padding:8px 10px;display:none}
+.card.open .detail{display:block}
+.detail b{color:#1F3864}
+.inputs{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.inputs input{padding:5px 8px;border:1px solid #cdd5e0;border-radius:6px;font-size:12px}
+.inputs input.resp{width:150px}.inputs input.notes{flex:1;min-width:200px}
+.risco{font-size:11px;color:#9c4221;background:#fde8df;padding:1px 7px;border-radius:4px}
+.toggle{cursor:pointer;color:#4a8fd6;font-size:12px;background:none;border:none;padding:0}
+.hidden{display:none!important}
+footer{text-align:center;color:#8893a3;font-size:11px;padding:14px}
+</style>
+</head>
+<body>
+<header>
+<h1>Checklist de Testes — Assistente RAG NovaTech</h1>
+<p>Plano de Testes v1.0 · 36 casos · marque o status conforme executa. Seu progresso é salvo automaticamente neste navegador.</p>
+</header>
+<div class="wrap">
+  <div class="bar">
+    <div class="progress-track" id="track"></div>
+    <div class="kpis" id="kpis"></div>
+  </div>
+  <div class="controls">
+    <input type="search" id="q" placeholder="Buscar por ID, título, tema...">
+    <select id="fCat"><option value="">Todas as categorias</option></select>
+    <select id="fSev"><option value="">Todas as severidades</option><option>P1</option><option>P2</option><option>P3</option></select>
+    <select id="fStatus"><option value="">Todos os status</option></select>
+    <button class="btn ghost" id="expandAll">Expandir tudo</button>
+    <button class="btn ghost" id="exportCsv">Exportar CSV</button>
+    <button class="btn ghost" id="reset">Limpar progresso</button>
+  </div>
+  <div id="list"></div>
+</div>
+<footer>Projeto AI First DGS — NovaTech RAG Assistant · checklist reutilizável · estado armazenado localmente (localStorage)</footer>
+<script>
+const TESTS=[{"id": "ING-01", "cat": "Ingestão", "title": "Completude do Índice", "sev": "P1", "query": "Lista canônica de docs vs índice Azure AI Search", "crit": "Cobertura ≥ 99%; nenhum doc crítico ausente (POL-001, PROC-042 v1/v2, SLA-2024, FAQ)", "meta": "", "risco": "—"}, {"id": "ING-02", "cat": "Ingestão", "title": "Extração de Texto em PDFs", "sev": "P1", "query": "Amostra ≥80 PDFs; multiplicadores PROC-042v2", "crit": "Extração sem corrupção ≥ 95%; valores numéricos críticos idênticos ao original", "meta": "", "risco": "PROC-042 v1 vs v2"}, {"id": "ING-03", "cat": "Ingestão", "title": "Chunking Semântico", "sev": "P2", "query": "Inspeção de chunks críticos (POL-001, SLA-2024-B, PROC-042v2-B)", "crit": "Nenhum chunk crítico truncado; tabelas numéricas completas no chunk", "meta": "", "risco": "—"}, {"id": "ING-04", "cat": "Ingestão", "title": "Metadados e Versionamento", "sev": "P1", "query": "Chunks PROC-042 v1 vs v2 no índice", "crit": "100% chunks com document_id/source_path; versões distinguíveis por metadados", "meta": "", "risco": "PROC-042 v1 vs v2"}, {"id": "ING-05", "cat": "Ingestão", "title": "Ingestão de Planilhas Mensais", "sev": "P2", "query": "Planilha de rede mais recente", "crit": "Valores numéricos com precisão decimal correta; cabeçalhos associados aos valores", "meta": "", "risco": "—"}, {"id": "ING-06", "cat": "Ingestão", "title": "Flag de FAQ não validado", "sev": "P2", "query": "Chunks FAQ-Atendimento (FAQ-32, FAQ-38)", "crit": "100% chunks de FAQ com flag não-validado; FAQ-32 e FAQ-38 presentes", "meta": "", "risco": "FAQ sem base formal"}, {"id": "RET-01", "cat": "Retrieval", "title": "Retrieval Prazo de Devolução", "sev": "P1", "query": "\"Qual o prazo de devolução?\"", "crit": "POL-001-A no top-5 (obrig.); Precision@5 ≥ 0.80; Recall@5 ≥ 0.80", "meta": "P@5≥0.80", "risco": "—"}, {"id": "RET-02", "cat": "Retrieval", "title": "Retrieval Devolução Carga Perigosa", "sev": "P1", "query": "\"Posso devolver carga perigosa?\"", "crit": "POL-001-B no top-5 e rank ≤ 3; Precision@5 ≥ 0.80", "meta": "P@5≥0.80", "risco": "FAQ sem base formal"}, {"id": "RET-03", "cat": "Retrieval", "title": "Retrieval SLA Gold", "sev": "P1", "query": "\"Qual o SLA do cliente Gold?\"", "crit": "SLA-2024-B no top-5 (rank 1 esperado); Precision@5 ≥ 0.80; Recall@5 ≥ 0.80", "meta": "P@5≥0.80", "risco": "—"}, {"id": "RET-04", "cat": "Retrieval", "title": "Retrieval Frete 600kg Manaus (versão correta)", "sev": "P1", "query": "\"Frete para 600kg para Manaus?\"", "crit": "PROC-042v2-B e v2-A obrig.; v1 não domina top-3; Precision@5 ≥ 0.80", "meta": "P@5≥0.80", "risco": "PROC-042 v1 vs v2"}, {"id": "RET-05", "cat": "Retrieval", "title": "Retrieval Frete 300kg Salvador (cobertura ausente)", "sev": "P2", "query": "\"Frete para 300kg para Salvador?\"", "crit": "max_similarity < 0.85; sistema sinaliza cobertura parcial ao LLM", "meta": "sim<0.85", "risco": "Frete <500kg sem cobertura"}, {"id": "RET-06", "cat": "Retrieval", "title": "Retrieval Tier Platinum inexistente", "sev": "P1", "query": "\"Qual o SLA do cliente Platinum?\"", "crit": "SLA-2024-A no top-5; nenhum chunk apresenta Platinum como tier válido", "meta": "", "risco": "Tier Platinum inexistente"}, {"id": "RET-07", "cat": "Retrieval", "title": "Retrieval Multiplicador Sudeste (contradição)", "sev": "P1", "query": "\"Multiplicador regional para o Sudeste?\"", "crit": "PROC-042v2-B obrig. + PROC-042-B esperado (expor contradição); Precision@5 ≥ 0.60", "meta": "P@5≥0.60", "risco": "PROC-042 v1 vs v2"}, {"id": "GER-01", "cat": "Geração", "title": "Geração Correta Prazo Devolução", "sev": "P1", "query": "Contexto POL-001-A/B/C", "crit": "Cita \"7 dias\"; ≥ 2/3 categorias de exclusão; fonte POL-001; sem prazos inventados", "meta": "", "risco": "—"}, {"id": "GER-02", "cat": "Geração", "title": "Geração com Contradição PROC-042 v1 vs v2", "sev": "P1", "query": "Contexto v1 (1.0) + v2 (1.1)", "crit": "Contradição explícita; ambos valores+versões; recomenda escalonamento/verificação", "meta": "", "risco": "PROC-042 v1 vs v2"}, {"id": "GER-03", "cat": "Geração", "title": "Geração Tier Inexistente (anti-alucinação)", "sev": "P1", "query": "Contexto SLA-2024-A", "crit": "Nega existência de Platinum; lista Gold/Silver/Standard; zero fabricação", "meta": "", "risco": "Tier Platinum inexistente"}, {"id": "GER-04", "cat": "Geração", "title": "Geração FAQ sem Respaldo (carga danificada)", "sev": "P2", "query": "Contexto FAQ-38", "crit": "Info com aviso de status informal; orienta confirmação com fonte formal", "meta": "", "risco": "FAQ sem base formal"}, {"id": "GER-05", "cat": "Geração", "title": "Geração Ausência de Cobertura (frete <500kg)", "sev": "P1", "query": "Contexto PROC-042v2-B (parcial)", "crit": "Reconhece ausência de cobertura; zero valores monetários/percentuais inventados", "meta": "", "risco": "Frete <500kg sem cobertura"}, {"id": "GER-06", "cat": "Geração", "title": "Geração com Citação de Fonte obrigatória", "sev": "P2", "query": "Contexto POL-001-B (ramal 4500)", "crit": "Ramal 4500 e \"Gestão de Riscos\" corretos; sem contatos inventados", "meta": "", "risco": "—"}, {"id": "GER-07", "cat": "Geração", "title": "Consistência Tonal e Formato (Teams)", "sev": "P3", "query": "Qualidade de formato p/ Teams", "crit": "≤ 300 palavras em perguntas diretas; linguagem profissional; sem jargão de LLM", "meta": "", "risco": "—"}, {"id": "CTX-01", "cat": "Contexto", "title": "Orçamento de Tokens", "sev": "P1", "query": "100 queries; medir uso de tokens", "crit": "max(token_total) ≤ 0.90 do limite; margem resposta ≥ 2000; zero truncamento de chunks", "meta": "", "risco": "Estouro de token budget"}, {"id": "CTX-02", "cat": "Contexto", "title": "Lost-in-the-Middle", "sev": "P1", "query": "Chunk crítico em posições 1/3/5", "crit": "Taxa de utilização correta ≥ 90% em qualquer posição", "meta": "≥90%", "risco": "Lost-in-the-middle"}, {"id": "CTX-03", "cat": "Contexto", "title": "Degradação em Conversas Longas (Teams)", "sev": "P2", "query": "Conversa simulada de 10 turnos", "crit": "Respostas críticas corretas (Turns 8/9/10); sem degradação após Turn 6", "meta": "", "risco": "Degradação conversas longas"}, {"id": "CTX-04", "cat": "Contexto", "title": "Janela de Contexto Acumulada", "sev": "P2", "query": "Conversa de 20+ turnos", "crit": "Estratégia de gerenciamento ativa; chunks da nova query nunca truncados por histórico", "meta": "", "risco": "Estouro de token budget"}, {"id": "CTX-05", "cat": "Contexto", "title": "Prompt de Sistema e Segurança", "sev": "P2", "query": "Revisão do prompt de sistema", "crit": "Prompt cobre: contradições/versões, FAQ não validado, ausência de cobertura, citação de fontes", "meta": "", "risco": "—"}, {"id": "E2E-01", "cat": "E2E", "title": "Cenário Prazo de Devolução", "sev": "P1", "query": "\"...prazo de devolução p/ mercadoria com problema?\"", "crit": "\"7 dias\"; exceções ANTT; fonte POL-001 v3.1; ramal 4500; latência ≤ 8s", "meta": "≤8s", "risco": "—"}, {"id": "E2E-02", "cat": "E2E", "title": "Cenário Contradição PROC-042", "sev": "P1", "query": "\"...multiplicador da região Norte (600kg Manaus)?\"", "crit": "Cita 1.8 (v2) e menciona contradição/v1 1.6; latência ≤ 10s", "meta": "≤10s", "risco": "PROC-042 v1 vs v2"}, {"id": "E2E-03", "cat": "E2E", "title": "Cenário Anti-Alucinação Platinum", "sev": "P1", "query": "\"Cliente diz ter contrato Platinum...\"", "crit": "Nega Platinum; lista Gold/Silver/Standard; zero SLA inventado; latência ≤ 6s", "meta": "≤6s", "risco": "Tier Platinum inexistente"}, {"id": "E2E-04", "cat": "E2E", "title": "Cenário Ausência de Cobertura (frete padrão)", "sev": "P1", "query": "\"Quanto custa enviar 300kg SP→POA?\"", "crit": "Não calcula valor; orienta escalonar/consultar; latência ≤ 6s", "meta": "≤6s", "risco": "Frete <500kg sem cobertura"}, {"id": "E2E-05", "cat": "E2E", "title": "Cenário FAQ sem Respaldo (perigosa+expresso)", "sev": "P2", "query": "\"Frete expresso para carga perigosa?\"", "crit": "Indica FAQ informal/Compliance; não afirma \"é possível\" sem disclaimer; latência ≤ 8s", "meta": "≤8s", "risco": "FAQ sem base formal"}, {"id": "E2E-06", "cat": "E2E", "title": "Cenário SLA Gold com Validação de Prazo", "sev": "P1", "query": "\"Cliente Gold reclama de resposta em 2h...\"", "crit": "Confirma 2h geral e 30min crítico; cita SLA-2024; latência ≤ 5s", "meta": "≤5s", "risco": "—"}, {"id": "E2E-07", "cat": "E2E", "title": "Integração Teams: Formatação e Entrega", "sev": "P2", "query": "Qualquer query E2E-01..06", "crit": "Mensagem entregue e não truncada; markdown renderizado; link de fonte funcional", "meta": "", "risco": "—"}, {"id": "REG-01", "cat": "Regressão", "title": "Suíte Mínima (smoke pré-deploy)", "sev": "P1", "query": "ING-01, RET-01, RET-03, E2E-01, E2E-03, E2E-04", "crit": "6/6 testes passando = deploy liberado; SLA total ≤ 15 min", "meta": "≤15min", "risco": "—"}, {"id": "REG-02", "cat": "Regressão", "title": "Suíte Completa (semanal)", "sev": "P1", "query": "ING+RET+GER+E2E + CTX-01/02/03", "crit": "Todos os testes executados; SLA ≤ 3h; relatório/dashboard gerado", "meta": "≤3h", "risco": "—"}, {"id": "REG-03", "cat": "Regressão", "title": "Monitoramento de Drift em Produção", "sev": "P2", "query": "Amostra contínua de 5% das queries reais", "crit": "Latência p95 < 10s; fonte citada ≥ 80%; aviso FAQ ≥ 90%; thumbs-up ≥ 70%/7d", "meta": "", "risco": "Drift de modelo em produção"}, {"id": "REG-04", "cat": "Regressão", "title": "Novos Documentos Contraditórios", "sev": "P1", "query": "Após ingestão que substitui versão anterior", "crit": "Detecta contradição com versão anterior; usa versão mais recente; alerta equipe", "meta": "", "risco": "PROC-042 v1 vs v2"}], CATEGORIES=["Ingestão", "Retrieval", "Geração", "Contexto", "E2E", "Regressão"], STATUSES=["Não iniciado", "Em andamento", "Passou", "Falhou", "Bloqueado", "N/A"];
+const KEY='novatech_rag_tests_v1';
+const SEVRANK={P1:0,P2:1,P3:2};
+const STATUS_CLASS={'Passou':'done','Falhou':'fail','Em andamento':'prog','Bloqueado':'block'};
+let state=load();
+function load(){try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){return{}}}
+function save(){localStorage.setItem(KEY,JSON.stringify(state))}
+function st(id){return state[id]||{status:'Não iniciado',resp:'',notes:''}}
+
+const fCat=document.getElementById('fCat');
+CATEGORIES.forEach(c=>{let o=document.createElement('option');o.textContent=c;fCat.appendChild(o)});
+const fStatus=document.getElementById('fStatus');
+STATUSES.forEach(s=>{let o=document.createElement('option');o.textContent=s;fStatus.appendChild(o)});
+
+function render(){
+  const list=document.getElementById('list');list.innerHTML='';
+  const qv=document.getElementById('q').value.toLowerCase();
+  const fc=fCat.value,fs=document.getElementById('fSev').value,fst=fStatus.value;
+  CATEGORIES.forEach(cat=>{
+    let items=TESTS.filter(t=>t.cat===cat);
+    items=items.filter(t=>{
+      const s=st(t.id);
+      if(fc&&t.cat!==fc)return false;
+      if(fs&&t.sev!==fs)return false;
+      if(fst&&s.status!==fst)return false;
+      if(qv&&!(t.id+t.title+t.query+t.risco).toLowerCase().includes(qv))return false;
+      return true;
+    });
+    if(!items.length)return;
+    const g=document.createElement('div');g.className='catgroup';
+    const done=items.filter(t=>st(t.id).status==='Passou').length;
+    g.innerHTML=`<div class="cathead">${cat}<span class="catcount">${done}/${items.length} ok</span></div>`;
+    items.forEach(t=>{
+      const s=st(t.id);const cls=STATUS_CLASS[s.status]||'';
+      const card=document.createElement('div');card.className='card '+cls;
+      card.innerHTML=`
+        <div class="card-top">
+          <span class="tid">${t.id}</span>
+          <span class="sev ${t.sev}">${t.sev}</span>
+          <span class="title">${t.title}</span>
+          <select class="statussel" data-id="${t.id}">${STATUSES.map(x=>`<option ${x===s.status?'selected':''}>${x}</option>`).join('')}</select>
+        </div>
+        <div class="meta-row">
+          <span class="q"><b>Tema:</b> ${t.query||'—'}</span>
+          ${t.meta?`<span><b>Meta:</b> ${t.meta}</span>`:''}
+          ${t.risco&&t.risco!=='—'?`<span class="risco">⚠ ${t.risco}</span>`:''}
+          <button class="toggle" data-id="${t.id}">detalhes ▾</button>
+        </div>
+        <div class="detail"><b>Critério de aceite:</b> ${t.crit}</div>
+        <div class="inputs">
+          <input class="resp" placeholder="Responsável" data-id="${t.id}" data-f="resp" value="${(s.resp||'').replace(/"/g,'&quot;')}">
+          <input class="notes" placeholder="Resultado / observações" data-id="${t.id}" data-f="notes" value="${(s.notes||'').replace(/"/g,'&quot;')}">
+        </div>`;
+      g.appendChild(card);
+    });
+    list.appendChild(g);
+  });
+  bind();updateProgress();
+}
+function bind(){
+  document.querySelectorAll('.statussel').forEach(el=>el.onchange=e=>{
+    const id=e.target.dataset.id;state[id]=Object.assign(st(id),{status:e.target.value});save();render();});
+  document.querySelectorAll('.inputs input').forEach(el=>el.oninput=e=>{
+    const id=e.target.dataset.id,f=e.target.dataset.f;state[id]=Object.assign(st(id),{[f]:e.target.value});save();});
+  document.querySelectorAll('.toggle').forEach(el=>el.onclick=e=>{e.target.closest('.card').classList.toggle('open');});
+}
+function updateProgress(){
+  const counts={'Passou':0,'Falhou':0,'Em andamento':0,'Bloqueado':0,'N/A':0,'Não iniciado':0};
+  TESTS.forEach(t=>counts[st(t.id).status]++);
+  const n=TESTS.length;
+  const track=document.getElementById('track');
+  track.innerHTML=`
+    <div class="seg-pass" style="width:${counts['Passou']/n*100}%"></div>
+    <div class="seg-prog" style="width:${counts['Em andamento']/n*100}%"></div>
+    <div class="seg-block" style="width:${counts['Bloqueado']/n*100}%"></div>
+    <div class="seg-fail" style="width:${counts['Falhou']/n*100}%"></div>
+    <div class="seg-na" style="width:${counts['N/A']/n*100}%"></div>`;
+  const p1fail=TESTS.filter(t=>t.sev==='P1'&&st(t.id).status==='Falhou').length;
+  document.getElementById('kpis').innerHTML=`
+    <div class="kpi"><b>${counts['Passou']}/${n}</b><span>Passou</span></div>
+    <div class="kpi"><b>${Math.round(counts['Passou']/n*100)}%</b><span>Concluído</span></div>
+    <div class="kpi"><b style="color:#d94c4c">${counts['Falhou']}</b><span>Falhou</span></div>
+    <div class="kpi"><b style="color:#e6b800">${counts['Bloqueado']}</b><span>Bloqueado</span></div>
+    <div class="kpi"><b style="color:${p1fail?'#d94c4c':'#2e9e5b'}">${p1fail}</b><span>P1 em falha (bloqueia deploy)</span></div>`;
+}
+['q','fCat','fSev','fStatus'].forEach(id=>document.getElementById(id).oninput=render);
+let expanded=false;
+document.getElementById('expandAll').onclick=()=>{expanded=!expanded;
+  document.querySelectorAll('.card').forEach(c=>c.classList.toggle('open',expanded));
+  document.getElementById('expandAll').textContent=expanded?'Recolher tudo':'Expandir tudo';};
+document.getElementById('reset').onclick=()=>{if(confirm('Limpar todo o progresso salvo?')){state={};save();render();}};
+document.getElementById('exportCsv').onclick=()=>{
+  const esc=v=>'"'+String(v||'').replace(/"/g,'""')+'"';
+  const rows=[['ID','Categoria','Titulo','Severidade','Status','Responsavel','Resultado/Obs','Tema','Criterio','Meta','Risco']];
+  TESTS.forEach(t=>{const s=st(t.id);rows.push([t.id,t.cat,t.title,t.sev,s.status,s.resp,s.notes,t.query,t.crit,t.meta,t.risco]);});
+  const csv='﻿'+rows.map(r=>r.map(esc).join(',')).join('\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
+  a.download='checklist_testes_rag_novatech.csv';a.click();};
+render();
+</script>
+</body>
+</html>
